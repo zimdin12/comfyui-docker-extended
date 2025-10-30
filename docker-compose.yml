@@ -1,0 +1,46 @@
+services:
+  # Main ComfyUI service
+  comfyui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ${CONTAINER_NAME:-comfyui}
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - CLI_ARGS=${CLI_ARGS:-}
+    ports:
+      - "${COMFYUI_PORT:-8188}:8188"
+    volumes:
+      - comfyui:/root
+      - builder-cache:/build_workspace:ro  # Read-only access to wheels at /build_workspace/wheels
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
+  # Wheel builder service
+  wheel-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile.wheel-builder
+    container_name: hunyuan-wheel-builder
+    volumes:
+      - builder-cache:/build_workspace  # Cache for faster rebuilds, wheels output to /build_workspace/wheels
+    profiles:
+      - build  # Only runs when explicitly called
+    command: /bin/bash -c "/build_workspace/build_wheels.sh"
+
+volumes:
+  comfyui:
+    name: ${VOLUME_NAME:-comfyui}
+    external: true
+  builder-cache:
+    name: builder-cache
