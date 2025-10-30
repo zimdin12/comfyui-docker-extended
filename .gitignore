@@ -1,0 +1,34 @@
+# Backups
+Backup/
+Backups/
+*.backup
+*.bak
+*.old
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+.cache
+
+# IDE and Tools
+.vscode/
+.idea/
+.claude/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+
+# Docker volumes and data
+user/
+*.db

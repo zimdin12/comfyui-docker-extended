@@ -57,9 +57,12 @@ Open your browser to: http://localhost:8188
 ├── Dockerfile                    # Main ComfyUI container (Python 3.12)
 ├── Dockerfile.wheel-builder      # Wheel building container (Python 3.12 + CUDA 12.8)
 ├── docker-compose.yml            # Service orchestration
-├── build-and-install-wheels.sh   # Helper script for wheel installation
+├── build_wheels.sh               # Wheel build script (runs in builder container)
+├── build-and-install-wheels.sh   # Helper script for building and installing wheels
 ├── .dockerignore                 # Docker build exclusions
-└── user/                         # Persistent ComfyUI data
+├── .gitignore                    # Git exclusions
+├── .env.example                  # Example environment configuration
+└── README.md                     # This file
 ```
 
 ## How It Works
@@ -161,25 +164,40 @@ Common issues:
 
 ## Configuration
 
+### Environment Variables
+
+You can customize the setup by creating a `.env` file in the project root. See `.env.example` for available options:
+
+- `CONTAINER_NAME` - Name for the ComfyUI container (default: comfyui)
+- `COMFYUI_PORT` - Port to expose ComfyUI on (default: 8188)
+- `VOLUME_NAME` - Docker volume name for ComfyUI data (default: comfyui)
+- `CLI_ARGS` - Additional CLI arguments for ComfyUI (optional)
+
 ### GPU Architecture
 
-The containers are configured for **RTX 4090** (compute capability 8.9). If you have a different GPU, update these files:
+The containers are configured for **RTX 4090** (compute capability 8.9). If you have a different GPU, update these locations:
 
-**Dockerfile.wheel-builder:35**
+**Dockerfile.wheel-builder:36**
 ```dockerfile
 ENV TORCH_CUDA_ARCH_LIST=8.9
 ```
 
-**Dockerfile.wheel-builder:99-100** (in the build script)
+**build_wheels.sh:36 and 105** (for both wheels)
 ```bash
-'-gencode=arch=compute_XX,code=sm_XX',
-'-gencode=arch=compute_XX,code=compute_XX',
+os.environ['TORCH_CUDA_ARCH_LIST'] = '8.9'
+```
+
+**build_wheels.sh:50-51 and 119-120** (NVCC flags)
+```bash
+'-gencode=arch=compute_89,code=sm_89',
+'-gencode=arch=compute_89,code=compute_89',
 ```
 
 Replace `8.9` and `89` with your GPU's compute capability:
-- RTX 3090: 8.6 → `TORCH_CUDA_ARCH_LIST=8.6` and arch=compute_86
-- RTX 4080: 8.9 (same as 4090)
-- Other GPUs: Check [NVIDIA's CUDA GPU list](https://developer.nvidia.com/cuda-gpus)
+- **RTX 3090**: 8.6 → `TORCH_CUDA_ARCH_LIST=8.6` and `arch=compute_86,code=sm_86`
+- **RTX 4080**: 8.9 (same as 4090)
+- **RTX 3080**: 8.6 (same as 3090)
+- **Other GPUs**: Check [NVIDIA's CUDA GPU list](https://developer.nvidia.com/cuda-gpus)
 
 ## Technical Details
 
